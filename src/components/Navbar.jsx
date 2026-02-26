@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);
@@ -24,12 +25,47 @@ const Navbar = () => {
   }, [menuOpen]);
 
   const links = [
-    { label: 'Home', path: '/' },
-    { label: 'Menu', path: '/menu' },
-    { label: 'About', path: '/about' },
+    { label: 'Home', path: '/', hash: null },
+    { label: 'Menu', path: '/', hash: '#menu' },
+    { label: 'About', path: '/', hash: '#about' },
+    { label: 'Support', path: '/', hash: '#support' },
   ];
 
-  const isActive = (path) => location.pathname === path;
+  // Smooth scroll to a section
+  const scrollToHash = (hash) => {
+    const el = document.querySelector(hash);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleLinkClick = (e, item) => {
+    e.preventDefault();
+    setMenuOpen(false);
+
+    if (item.hash) {
+      // If we're already on the homepage, just scroll
+      if (location.pathname === '/') {
+        scrollToHash(item.hash);
+      } else {
+        // Navigate to home first, then scroll after a short delay
+        navigate('/');
+        setTimeout(() => scrollToHash(item.hash), 100);
+      }
+    } else {
+      // Home link — scroll to top or navigate
+      if (location.pathname === '/') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        navigate('/');
+      }
+    }
+  };
+
+  const isActive = (item) => {
+    if (item.hash) return false;
+    return location.pathname === item.path;
+  };
 
   return (
     <>
@@ -46,13 +82,14 @@ const Navbar = () => {
         {/* Desktop links */}
         <div className="navbar__links">
           {links.map((item) => (
-            <Link
+            <a
               key={item.label}
-              to={item.path}
-              className={`navbar__link ${isActive(item.path) ? 'navbar__link--active' : ''}`}
+              href={item.hash || item.path}
+              className={`navbar__link ${isActive(item) ? 'navbar__link--active' : ''}`}
+              onClick={(e) => handleLinkClick(e, item)}
             >
               {item.label}
-            </Link>
+            </a>
           ))}
           <a
             href="https://www.mcdelivery.co.in"
@@ -82,14 +119,14 @@ const Navbar = () => {
         <div className="mobile-menu__inner">
           <nav className="mobile-menu__nav">
             {links.map((item) => (
-              <Link
+              <a
                 key={item.label}
-                to={item.path}
-                className={`mobile-menu__link ${isActive(item.path) ? 'mobile-menu__link--active' : ''}`}
-                onClick={() => setMenuOpen(false)}
+                href={item.hash || item.path}
+                className={`mobile-menu__link ${isActive(item) ? 'mobile-menu__link--active' : ''}`}
+                onClick={(e) => handleLinkClick(e, item)}
               >
                 {item.label}
-              </Link>
+              </a>
             ))}
           </nav>
           <a

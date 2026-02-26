@@ -965,6 +965,171 @@ img {
 }
 
 /* ============================================================
+   ABOUT SECTION
+   ============================================================ */
+
+.about-section {
+  background: var(--bg-base);
+  padding: var(--section-pad);
+}
+
+.about-section__inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+.about-section__header {
+  margin-bottom: 60px;
+}
+
+.about-section__eyebrow {
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-red);
+  margin-bottom: 16px;
+}
+
+.about-section__title {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.about-section__intro {
+  font-size: 0.95rem;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  max-width: 620px;
+}
+
+/* Hero image */
+.about-section__image-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 45vw, 560px);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  margin-bottom: 60px;
+}
+
+.about-section__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.8s var(--ease-expo);
+}
+
+.about-section__image-wrap:hover .about-section__image {
+  transform: scale(1.03);
+}
+
+.about-section__image-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top,
+      rgba(0, 0, 0, 0.55) 0%,
+      transparent 50%);
+  display: flex;
+  align-items: flex-end;
+  padding: 32px;
+}
+
+.about-section__image-tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 8px 18px;
+  border-radius: 100px;
+}
+
+/* Value cards grid */
+.about-section__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 60px;
+}
+
+.about-section__card {
+  background: var(--bg-base);
+  padding: clamp(32px, 4vw, 48px) clamp(24px, 3vw, 36px);
+  transition: background 0.4s var(--ease-expo);
+}
+
+.about-section__card:hover {
+  background: #fafafa;
+}
+
+.about-section__card-number {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--accent-red);
+  display: block;
+  margin-bottom: 20px;
+}
+
+.about-section__card-title {
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  font-weight: 700;
+  margin-bottom: 14px;
+  line-height: 1.2;
+}
+
+.about-section__card-desc {
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* Stats bar */
+.about-section__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.about-section__stat {
+  background: var(--bg-surface);
+  padding: clamp(32px, 4vw, 48px) clamp(20px, 2.5vw, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.about-section__stat-number {
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 800;
+  color: var(--text-contrast);
+  letter-spacing: -0.03em;
+}
+
+.about-section__stat-label {
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ============================================================
    FLAVOR / STATS SECTION
    ============================================================ */
 
@@ -1164,6 +1329,14 @@ img {
     grid-template-columns: 1fr 1fr;
     gap: 40px;
   }
+
+  .about-section__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .about-section__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* ============================================================
@@ -1283,6 +1456,20 @@ img {
   .footer__brand-desc {
     max-width: 100%;
   }
+
+  /* About */
+  .about-section__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-section__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .about-section__image-wrap {
+    height: 280px;
+    margin-bottom: 40px;
+  }
 }
 
 /* ============================================================
@@ -1357,5 +1544,17 @@ img {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
+  }
+
+  .about-section__stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .about-section__title {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+  }
+
+  .about-section__image-wrap {
+    height: 220px;
   }
 }

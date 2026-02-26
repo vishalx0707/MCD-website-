@@ -16,31 +16,45 @@ const Hero = () => {
   const [allLoaded, setAllLoaded] = useState(false);
   const imagesRef = useRef([]);
   const burgerRef = useRef({ frame: 0 });
+  const lastFrameRef = useRef(-1);
 
-  // Preload all frames immediately
+  // Preload all frames and pre-decode them into ImageBitmaps
   useEffect(() => {
-    const images = [];
-    let loaded = 0;
+    let mounted = true;
+    let done = 0;
+    const bitmaps = new Array(FRAME_COUNT).fill(null);
 
-    const onLoad = () => {
-      loaded++;
-      setLoadProgress(Math.floor((loaded / FRAME_COUNT) * 100));
-      if (loaded === FRAME_COUNT) {
-        setAllLoaded(true);
+    const loadOne = async (i) => {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = `/burger-frames/ezgif-frame-${(i + 1).toString().padStart(3, '0')}.jpg`;
+        });
+        // Pre-decode into GPU-ready bitmap — makes drawImage ~10x faster
+        const bmp = await createImageBitmap(img);
+        if (mounted) bitmaps[i] = bmp;
+      } catch (e) {
+        // frame failed to load, leave null
+      }
+      done++;
+      if (mounted) {
+        setLoadProgress(Math.floor((done / FRAME_COUNT) * 100));
+        if (done === FRAME_COUNT) {
+          imagesRef.current = bitmaps;
+          setAllLoaded(true);
+        }
       }
     };
 
-    for (let i = 0; i < FRAME_COUNT; i++) {
-      const img = new Image();
-      img.onload = onLoad;
-      img.onerror = onLoad;
-      img.src = `/burger-frames/ezgif-frame-${(i + 1).toString().padStart(3, '0')}.jpg`;
-      images.push(img);
-    }
-    imagesRef.current = images;
+    // Load all in parallel
+    for (let i = 0; i < FRAME_COUNT; i++) loadOne(i);
 
     return () => {
-      images.forEach(img => { img.onload = null; img.onerror = null; });
+      mounted = false;
+      bitmaps.forEach(b => b && b.close && b.close());
     };
   }, []);
 
@@ -50,42 +64,45 @@ const Hero = () => {
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
 
     const resize = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      lastFrameRef.current = -1; // force redraw
       render(burgerRef.current.frame);
     };
 
     const render = (frameIndex) => {
-      const img = imagesRef.current[Math.round(frameIndex)];
-      if (!img || !img.complete) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const idx = Math.round(frameIndex);
+      // Skip if same frame — no wasted GPU draws
+      if (idx === lastFrameRef.current) return;
+      lastFrameRef.current = idx;
 
-      // Cover the canvas maintaining aspect ratio
-      const imgAspect = img.naturalWidth / img.naturalHeight;
-      const canvasAspect = canvas.width / canvas.height;
-      let drawW, drawH, drawX, drawY;
-      if (canvasAspect > imgAspect) {
-        drawW = canvas.width;
-        drawH = canvas.width / imgAspect;
+      const bmp = imagesRef.current[idx];
+      if (!bmp) return;
+
+      // Cover-fit
+      const bmpAspect = bmp.width / bmp.height;
+      const cvAspect = canvas.width / canvas.height;
+      let dw, dh, dx, dy;
+      if (cvAspect > bmpAspect) {
+        dw = canvas.width;
+        dh = canvas.width / bmpAspect;
       } else {
-        drawH = canvas.height;
-        drawW = canvas.height * imgAspect;
+        dh = canvas.height;
+        dw = canvas.height * bmpAspect;
       }
-      drawX = (canvas.width - drawW) / 2;
-      drawY = (canvas.height - drawH) / 2;
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      dx = (canvas.width - dw) / 2;
+      dy = (canvas.height - dh) / 2;
+      ctx.drawImage(bmp, dx, dy, dw, dh);
     };
 
     resize();
     window.addEventListener('resize', resize);
-
-    // Draw first frame immediately
     render(0);
 
-    // Main scroll-driven animation
+    // Main scroll-driven animation — scrub 0.8 for responsive yet smooth
     gsap.to(burgerRef.current, {
       frame: FRAME_COUNT - 1,
       snap: 'frame',
@@ -94,12 +111,12 @@ const Hero = () => {
         trigger: sectionRef.current,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.5,
+        scrub: 0.8,
       },
       onUpdate: () => render(burgerRef.current.frame),
     });
 
-    // Headline fade in at 60% scroll progress
+    // Headline fade in
     gsap.fromTo(headlineRef.current,
       { opacity: 0, y: 40 },
       {
@@ -131,7 +148,7 @@ const Hero = () => {
       }
     );
 
-    // Fade out scroll hint quickly
+    // Fade out scroll hint
     gsap.to(scrollHintRef.current, {
       opacity: 0,
       scrollTrigger: {
@@ -151,7 +168,6 @@ const Hero = () => {
   return (
     <section ref={sectionRef} className="hero-section">
       <div className="hero-sticky">
-        {/* Loading overlay */}
         {!allLoaded && (
           <div className="hero-loader">
             <div className="hero-loader__track">
@@ -161,19 +177,14 @@ const Hero = () => {
           </div>
         )}
 
-        {/* Canvas */}
         <canvas ref={canvasRef} className="hero-canvas" />
-
-        {/* Dark gradient overlay for text readability */}
         <div className="hero-overlay" />
 
-        {/* Top-left tag */}
         <div className="hero-tag">
           <span className="hero-tag__dot" />
           McDonald's Reimagined
         </div>
 
-        {/* Center headline (appears mid-scroll) */}
         <div className="hero-headline" ref={headlineRef}>
           <p className="hero-headline__eyebrow">Beyond Fast Food</p>
           <h1 className="hero-headline__title">
@@ -185,7 +196,6 @@ const Hero = () => {
           </p>
         </div>
 
-        {/* Scroll hint */}
         <div ref={scrollHintRef} className="hero-scroll-hint">
           <div className="hero-scroll-hint__line" />
           <span>Scroll</span>

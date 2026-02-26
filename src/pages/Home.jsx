@@ -3,6 +3,7 @@ import Hero from '../components/Hero';
 import OrderEntry from '../components/OrderEntry';
 import Mission from '../components/Mission';
 import Menu from '../components/Menu';
+import AboutSection from '../components/AboutSection';
 import FlavorSection from '../components/FlavorSection';
 
 const Home = () => {
@@ -12,6 +13,7 @@ const Home = () => {
       <OrderEntry />
       <Mission />
       <Menu />
+      <AboutSection />
       <FlavorSection />
     </>
   );

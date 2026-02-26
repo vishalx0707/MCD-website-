@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
-    <footer className="footer">
+    <footer className="footer" id="support">
       <div className="footer__inner">
         <div className="footer__top">
           {/* Brand */}

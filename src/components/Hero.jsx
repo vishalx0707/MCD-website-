@@ -20,8 +20,23 @@ const Hero = () => {
   const isAnimatingRef = useRef(false);
   const hasPlayedRef = useRef(false);
   const tlRef = useRef(null);
+  const scrollLockedRef = useRef(true); // START locked
 
-  // Preload frames — use createImageBitmap where available, fallback to Image
+  // Lock scroll immediately on mount — page cannot move until animation plays
+  useEffect(() => {
+    const lock = () => {
+      window.__lenis?.stop();
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    };
+    // Lock immediately
+    lock();
+    // Also lock after a small delay in case Lenis initializes late
+    const t = setTimeout(lock, 100);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Preload frames
   useEffect(() => {
     let mounted = true;
     let done = 0;
@@ -36,7 +51,6 @@ const Hero = () => {
           img.onerror = reject;
           img.src = `/burger-frames/ezgif-frame-${(i + 1).toString().padStart(3, '0')}.jpg`;
         });
-        // Try GPU-decoded bitmap, fallback to raw image
         if (typeof createImageBitmap === 'function') {
           try {
             const bmp = await createImageBitmap(img);
@@ -124,7 +138,7 @@ const Hero = () => {
     window.addEventListener('resize', resize);
     rafIdRef.current = requestAnimationFrame(tick);
 
-    // Build dismantle timeline (paused)
+    // Build dismantle timeline
     const tl = gsap.timeline({ paused: true });
     tlRef.current = tl;
 
@@ -151,73 +165,74 @@ const Hero = () => {
       1.8
     );
 
-    // ─── Scroll Freeze Helpers ───
-    const freezeScroll = () => {
+    // ─── Helpers ───
+    const lockScroll = () => {
+      scrollLockedRef.current = true;
       window.__lenis?.stop();
+      window.scrollTo(0, 0);
       document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
-      document.body.style.position = 'fixed';
-      document.body.style.top = '0';
-      document.body.style.left = '0';
-      document.body.style.right = '0';
     };
 
-    const unfreezeScroll = () => {
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.left = '';
-      document.body.style.right = '';
+    const unlockScroll = () => {
+      scrollLockedRef.current = false;
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       window.__lenis?.start();
     };
 
+    // ─── Core action ───
     const playForward = () => {
       if (isAnimatingRef.current || hasPlayedRef.current) return;
       isAnimatingRef.current = true;
-      window.scrollTo(0, 0);
-      freezeScroll();
-      // Enable touch scrolling after animation
-      section.style.touchAction = '';
+      lockScroll();
 
       tl.play().then(() => {
         isAnimatingRef.current = false;
         hasPlayedRef.current = true;
-        unfreezeScroll();
+        unlockScroll();
       });
     };
 
     const playReverse = () => {
       if (isAnimatingRef.current || !hasPlayedRef.current) return;
       isAnimatingRef.current = true;
-      window.scrollTo(0, 0);
-      freezeScroll();
+      lockScroll();
 
       tl.reverse().then(() => {
         isAnimatingRef.current = false;
         hasPlayedRef.current = false;
-        unfreezeScroll();
-        // Block native touch scroll again until next animation
-        section.style.touchAction = 'none';
+        // Stay locked — user needs to scroll again to trigger forward
       });
+    };
+
+    // ─── Block ALL scroll events when locked ───
+    const blockScroll = (e) => {
+      if (scrollLockedRef.current || isAnimatingRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     };
 
     // ─── WHEEL (Desktop) ───
     const handleWheel = (e) => {
+      // Always block if locked or animating
       if (isAnimatingRef.current) {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
 
-      if (!hasPlayedRef.current && window.scrollY <= 10 && e.deltaY > 0) {
+      // Not played yet + scroll down → play forward
+      if (!hasPlayedRef.current && e.deltaY > 0) {
         e.preventDefault();
         e.stopPropagation();
         playForward();
         return;
       }
 
-      if (hasPlayedRef.current && window.scrollY < 50 && e.deltaY < 0) {
+      // Already played + near top + scroll up → reverse
+      if (hasPlayedRef.current && window.scrollY < 80 && e.deltaY < 0) {
         e.preventDefault();
         e.stopPropagation();
         playReverse();
@@ -227,30 +242,23 @@ const Hero = () => {
 
     // ─── TOUCH (Mobile) ───
     let touchStartY = 0;
-    let touchStartScrollY = 0;
     let touchTriggered = false;
 
     const handleTouchStart = (e) => {
       touchStartY = e.touches[0].clientY;
-      touchStartScrollY = window.scrollY;
       touchTriggered = false;
     };
 
     const handleTouchMove = (e) => {
-      if (isAnimatingRef.current) {
-        e.preventDefault();
-        return;
-      }
-      if (touchTriggered) {
+      if (isAnimatingRef.current || touchTriggered) {
         e.preventDefault();
         return;
       }
 
-      const currentY = e.touches[0].clientY;
-      const deltaY = touchStartY - currentY; // positive = swipe up
+      const deltaY = touchStartY - e.touches[0].clientY;
 
-      // Swipe UP at top → dismantle
-      if (!hasPlayedRef.current && touchStartScrollY <= 10 && deltaY > 20) {
+      // Swipe UP → dismantle
+      if (!hasPlayedRef.current && deltaY > 15) {
         e.preventDefault();
         touchTriggered = true;
         playForward();
@@ -258,29 +266,33 @@ const Hero = () => {
       }
 
       // Swipe DOWN near top → reassemble
-      if (hasPlayedRef.current && touchStartScrollY < 50 && deltaY < -20) {
+      if (hasPlayedRef.current && window.scrollY < 80 && deltaY < -15) {
         e.preventDefault();
         touchTriggered = true;
         playReverse();
         return;
       }
+
+      // Block scrolling when locked
+      if (scrollLockedRef.current) {
+        e.preventDefault();
+      }
     };
 
-    // Block native touch scroll on hero until animation has played
-    section.style.touchAction = 'none';
-
+    // Attach listeners — capture phase ensures we run BEFORE Lenis/browser
     window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-    section.addEventListener('touchstart', handleTouchStart, { passive: true });
-    section.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('wheel', blockScroll, { passive: false });
+    document.addEventListener('touchstart', handleTouchStart, { passive: true });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false });
 
     return () => {
       window.removeEventListener('resize', resize);
       window.removeEventListener('wheel', handleWheel, { capture: true });
-      section.removeEventListener('touchstart', handleTouchStart);
-      section.removeEventListener('touchmove', handleTouchMove);
-      section.style.touchAction = '';
+      window.removeEventListener('wheel', blockScroll);
+      document.removeEventListener('touchstart', handleTouchStart);
+      document.removeEventListener('touchmove', handleTouchMove);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
-      unfreezeScroll();
+      unlockScroll();
       tl.kill();
       ScrollTrigger.getAll().forEach(t => t.kill());
     };

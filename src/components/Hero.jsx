@@ -189,12 +189,70 @@ const Hero = () => {
       }
     };
 
+    // ─── TOUCH SUPPORT (Mobile) ───
+    let touchStartY = 0;
+    let touchHandled = false;
+
+    const handleTouchStart = (e) => {
+      touchStartY = e.touches[0].clientY;
+      touchHandled = false;
+    };
+
+    const handleTouchMove = (e) => {
+      if (isAnimatingRef.current) {
+        e.preventDefault();
+        return;
+      }
+      if (touchHandled) return;
+
+      const deltaY = touchStartY - e.touches[0].clientY;
+      const threshold = 30; // min swipe distance in px
+
+      // Swipe UP (finger moves up = scroll down) → dismantle
+      if (!hasPlayedRef.current && window.scrollY <= 5 && deltaY > threshold) {
+        e.preventDefault();
+        touchHandled = true;
+        isAnimatingRef.current = true;
+
+        window.scrollTo(0, 0);
+        freezeScroll();
+
+        tl.play().then(() => {
+          isAnimatingRef.current = false;
+          hasPlayedRef.current = true;
+          unfreezeScroll();
+        });
+        return;
+      }
+
+      // Swipe DOWN (finger moves down = scroll up) → reassemble
+      if (hasPlayedRef.current && window.scrollY < 50 && deltaY < -threshold) {
+        e.preventDefault();
+        touchHandled = true;
+        isAnimatingRef.current = true;
+
+        window.scrollTo(0, 0);
+        freezeScroll();
+
+        tl.reverse().then(() => {
+          isAnimatingRef.current = false;
+          hasPlayedRef.current = false;
+          unfreezeScroll();
+        });
+        return;
+      }
+    };
+
     // Use capture phase to intercept before Lenis
     window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true });
 
     return () => {
       window.removeEventListener('resize', resize);
       window.removeEventListener('wheel', handleWheel, { capture: true });
+      window.removeEventListener('touchstart', handleTouchStart, { capture: true });
+      window.removeEventListener('touchmove', handleTouchMove, { capture: true });
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
       unfreezeScroll();
       tl.kill();

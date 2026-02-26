@@ -21,7 +21,6 @@ function ScrollToTop() {
 
 function App() {
   useEffect(() => {
-    // Create Lenis instance
     const lenis = new Lenis({
       duration: 1.6,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -33,7 +32,9 @@ function App() {
       infinite: false,
     });
 
-    // *** CRITICAL: Connect Lenis to GSAP ScrollTrigger ***
+    // Expose Lenis globally so Hero can stop/start it
+    window.__lenis = lenis;
+
     lenis.on('scroll', ScrollTrigger.update);
 
     gsap.ticker.add((time) => {
@@ -44,6 +45,7 @@ function App() {
 
     return () => {
       lenis.destroy();
+      window.__lenis = null;
       gsap.ticker.remove(lenis.raf);
     };
   }, []);

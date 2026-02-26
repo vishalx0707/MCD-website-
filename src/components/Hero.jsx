@@ -17,8 +17,11 @@ const Hero = () => {
   const bitmapsRef = useRef([]);
   const burgerRef = useRef({ frame: 0 });
   const rafIdRef = useRef(null);
+  const isAnimatingRef = useRef(false);
+  const hasPlayedRef = useRef(false);
+  const tlRef = useRef(null);
 
-  // Preload + pre-decode all frames into GPU-ready ImageBitmaps
+  // Preload + decode
   useEffect(() => {
     let mounted = true;
     let done = 0;
@@ -34,7 +37,7 @@ const Hero = () => {
         });
         const bmp = await createImageBitmap(img);
         if (mounted) bitmaps[i] = bmp;
-      } catch (e) { /* skip broken frame */ }
+      } catch (e) { }
       done++;
       if (mounted) {
         setLoadProgress(Math.floor((done / FRAME_COUNT) * 100));
@@ -46,11 +49,7 @@ const Hero = () => {
     };
 
     for (let i = 0; i < FRAME_COUNT; i++) loadOne(i);
-
-    return () => {
-      mounted = false;
-      bitmaps.forEach(b => b?.close?.());
-    };
+    return () => { mounted = false; bitmaps.forEach(b => b?.close?.()); };
   }, []);
 
   useEffect(() => {
@@ -60,7 +59,6 @@ const Hero = () => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
 
-    // Cover-fit helper
     const drawBitmap = (bmp, alpha) => {
       if (!bmp) return;
       const bmpA = bmp.width / bmp.height;
@@ -70,33 +68,23 @@ const Hero = () => {
       else { dh = canvas.height; dw = canvas.height * bmpA; }
       const dx = (canvas.width - dw) / 2;
       const dy = (canvas.height - dh) / 2;
-
       if (alpha < 1) ctx.globalAlpha = alpha;
       ctx.drawImage(bmp, dx, dy, dw, dh);
       if (alpha < 1) ctx.globalAlpha = 1;
     };
 
-    // SMOOTH INTERPOLATION: blend between frame A and frame B
     const render = () => {
       const rawFrame = burgerRef.current.frame;
       const floorIdx = Math.floor(rawFrame);
       const ceilIdx = Math.min(floorIdx + 1, FRAME_COUNT - 1);
-      const blend = rawFrame - floorIdx; // 0.0 to 0.99
-
-      const bmpA = bitmapsRef.current[floorIdx];
-      const bmpB = bitmapsRef.current[ceilIdx];
-
-      // Clear and draw base frame at full opacity
+      const blend = rawFrame - floorIdx;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawBitmap(bmpA, 1);
-
-      // If between frames, crossfade the next frame on top
-      if (blend > 0.01 && bmpB && bmpB !== bmpA) {
-        drawBitmap(bmpB, blend);
+      drawBitmap(bitmapsRef.current[floorIdx], 1);
+      if (blend > 0.01 && bitmapsRef.current[ceilIdx] !== bitmapsRef.current[floorIdx]) {
+        drawBitmap(bitmapsRef.current[ceilIdx], blend);
       }
     };
 
-    // Use rAF loop for buttery rendering decoupled from scroll events
     let lastFrame = -1;
     const tick = () => {
       const f = burgerRef.current.frame;
@@ -118,68 +106,104 @@ const Hero = () => {
     window.addEventListener('resize', resize);
     rafIdRef.current = requestAnimationFrame(tick);
 
-    // Scroll-driven animation — NO snap so we get smooth fractional frames
-    gsap.to(burgerRef.current, {
+    // Build dismantle timeline (paused)
+    const tl = gsap.timeline({ paused: true });
+    tlRef.current = tl;
+
+    tl.to(burgerRef.current, {
       frame: FRAME_COUNT - 1,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.6,
-      },
-    });
+      duration: 2.5,
+      ease: 'power2.inOut',
+    }, 0);
 
-    // Headline
-    gsap.fromTo(headlineRef.current,
-      { opacity: 0, y: 40 },
-      {
-        opacity: 1, y: 0,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: '55% bottom',
-          end: '70% bottom',
-          scrub: 1,
-        }
-      }
-    );
-
-    // Sub text
-    gsap.fromTo(subRef.current,
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1, y: 0,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: '60% bottom',
-          end: '75% bottom',
-          scrub: 1,
-        }
-      }
-    );
-
-    // Scroll hint fade out
-    gsap.to(scrollHintRef.current, {
+    tl.to(scrollHintRef.current, {
       opacity: 0,
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: 'top top',
-        end: '10% top',
-        scrub: 1,
+      duration: 0.3,
+    }, 0);
+
+    tl.fromTo(headlineRef.current,
+      { opacity: 0, y: 40 },
+      { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' },
+      1.5
+    );
+
+    tl.fromTo(subRef.current,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' },
+      1.8
+    );
+
+    // Freeze Lenis + native scroll
+    const freezeScroll = () => {
+      window.__lenis?.stop();
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    };
+
+    const unfreezeScroll = () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      window.__lenis?.start();
+    };
+
+    // On wheel: trigger animation, block ALL scrolling
+    const handleWheel = (e) => {
+      if (isAnimatingRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
       }
-    });
+
+      // Scroll DOWN at top → play dismantle animation
+      if (!hasPlayedRef.current && window.scrollY <= 5 && e.deltaY > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        isAnimatingRef.current = true;
+
+        window.scrollTo(0, 0);
+        freezeScroll();
+
+        tl.play().then(() => {
+          isAnimatingRef.current = false;
+          hasPlayedRef.current = true;
+          unfreezeScroll();
+        });
+        return;
+      }
+
+      // Scroll UP near top → reverse animation (reassemble)
+      if (hasPlayedRef.current && window.scrollY < 50 && e.deltaY < 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        isAnimatingRef.current = true;
+
+        window.scrollTo(0, 0);
+        freezeScroll();
+
+        tl.reverse().then(() => {
+          isAnimatingRef.current = false;
+          hasPlayedRef.current = false;
+          unfreezeScroll();
+        });
+        return;
+      }
+    };
+
+    // Use capture phase to intercept before Lenis
+    window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('wheel', handleWheel, { capture: true });
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+      unfreezeScroll();
+      tl.kill();
       ScrollTrigger.getAll().forEach(t => t.kill());
     };
   }, [allLoaded]);
 
   return (
-    <section ref={sectionRef} className="hero-section">
+    <section ref={sectionRef} className="hero-section" style={{ height: '100vh' }}>
       <div className="hero-sticky">
         {!allLoaded && (
           <div className="hero-loader">

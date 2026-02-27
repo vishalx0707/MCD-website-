@@ -20,6 +20,8 @@
   --border-dark: rgba(255, 255, 255, 0.08);
   --input-border: #ddd;
   --input-placeholder: #ccc;
+  --card-hover-bg: #fafafa;
+  --card-hover-text: #0a0a0a;
 
   /* Typography */
   --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -54,6 +56,8 @@
     --border-dark: rgba(255, 255, 255, 0.08);
     --input-border: #333;
     --input-placeholder: #555;
+    --card-hover-bg: #ececec;
+    --card-hover-text: #0a0a0a;
   }
 }
 
@@ -876,7 +880,13 @@ img {
 }
 
 .menu-grid__item:hover {
-  background: #fafafa;
+  background: var(--card-hover-bg);
+  color: var(--card-hover-text);
+}
+
+.menu-grid__item:hover .menu-grid__desc,
+.menu-grid__item:hover .menu-grid__name {
+  color: var(--card-hover-text);
 }
 
 .menu-grid__item--featured {
@@ -1086,7 +1096,13 @@ img {
 }
 
 .about-section__card:hover {
-  background: #fafafa;
+  background: var(--card-hover-bg);
+  color: var(--card-hover-text);
+}
+
+.about-section__card:hover .about-section__card-title,
+.about-section__card:hover .about-section__card-desc {
+  color: var(--card-hover-text);
 }
 
 .about-section__card-number {

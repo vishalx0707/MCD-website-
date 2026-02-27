@@ -26,8 +26,8 @@ const Navbar = () => {
 
   const links = [
     { label: 'Home', path: '/', hash: null },
-    { label: 'Menu', path: '/', hash: '#menu' },
-    { label: 'About', path: '/', hash: '#about' },
+    { label: 'Menu', path: '/menu', hash: null },
+    { label: 'About', path: '/about', hash: null },
     { label: 'Support', path: '/', hash: '#support' },
   ];
 
@@ -44,20 +44,20 @@ const Navbar = () => {
     setMenuOpen(false);
 
     if (item.hash) {
-      // If we're already on the homepage, just scroll
-      if (location.pathname === '/') {
+      // If we're already on the correct path (assumed Home here), just scroll
+      if (location.pathname === item.path) {
         scrollToHash(item.hash);
       } else {
-        // Navigate to home first, then scroll after a short delay
-        navigate('/');
+        // Navigate to path first, then scroll after a short delay
+        navigate(item.path);
         setTimeout(() => scrollToHash(item.hash), 100);
       }
     } else {
-      // Home link — scroll to top or navigate
-      if (location.pathname === '/') {
+      // Scroll to top if already on the same page, or navigate to path
+      if (location.pathname === item.path) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        navigate('/');
+        navigate(item.path);
       }
     }
   };

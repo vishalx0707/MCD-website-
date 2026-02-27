@@ -76,20 +76,28 @@ const AboutSection = () => {
                 {/* Stats bar */}
                 <div className="about-section__stats">
                     <div className="about-section__stat">
-                        <span className="about-section__stat-number">40,000+</span>
-                        <span className="about-section__stat-label">Locations Worldwide</span>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>Designed & Built By</span>
+                        <span className="about-section__stat-number" style={{ fontSize: '2.5rem' }}>Vishal</span>
                     </div>
                     <div className="about-section__stat">
-                        <span className="about-section__stat-number">69M+</span>
-                        <span className="about-section__stat-label">Customers Daily</span>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>AI Assistance</span>
+                        <span className="about-section__stat-number" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '2rem' }}>
+                            <img src="/claude.jpg" alt="Claude Logo" width="28" height="28" style={{ borderRadius: '4px' }} />
+                            Claude
+                        </span>
                     </div>
                     <div className="about-section__stat">
-                        <span className="about-section__stat-number">100+</span>
-                        <span className="about-section__stat-label">Countries Served</span>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>AI Assistance</span>
+                        <span className="about-section__stat-number" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '2rem' }}>
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z" />
+                            </svg>
+                            Gemini
+                        </span>
                     </div>
                     <div className="about-section__stat">
-                        <span className="about-section__stat-number">1955</span>
-                        <span className="about-section__stat-label">Year Founded</span>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>Tech Stack</span>
+                        <span className="about-section__stat-number" style={{ fontSize: '1.5rem', lineHeight: '1.2' }}>React & Vite<br />GSAP & Lenis</span>
                     </div>
                 </div>
 

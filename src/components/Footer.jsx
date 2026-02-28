@@ -59,6 +59,9 @@ const Footer = () => {
           <p>© 2026 MCD Reimagined. All rights reserved.</p>
           <p>Privacy Policy · Terms of Service</p>
         </div>
+        <div className="footer__ai-credit">
+          Tools for iteration: Claude, Gemini
+        </div>
       </div>
     </footer>
   );

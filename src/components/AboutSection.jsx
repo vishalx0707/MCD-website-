@@ -84,6 +84,24 @@ const AboutSection = () => {
                         <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>Tech Stack</span>
                         <span className="about-section__stat-number" style={{ fontSize: '1.5rem', lineHeight: '1.2' }}>React & Vite<br />GSAP & Lenis</span>
                     </div>
+
+                    <div className="about-section__stat" style={{ opacity: 0.6 }}>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>Tools for iteration</span>
+                        <span className="about-section__stat-number" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '1.4rem' }}>
+                            <img src="/claude.jpg" alt="Claude Logo" width="24" height="24" style={{ borderRadius: '4px', filter: 'grayscale(100%) brightness(150%)', opacity: 0.8 }} />
+                            Claude
+                        </span>
+                    </div>
+
+                    <div className="about-section__stat" style={{ opacity: 0.6 }}>
+                        <span className="about-section__stat-label" style={{ marginBottom: '8px' }}>Tools for iteration</span>
+                        <span className="about-section__stat-number" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '1.4rem', fontWeight: 500 }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style={{ opacity: 0.8 }}>
+                                <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z" />
+                            </svg>
+                            Gemini
+                        </span>
+                    </div>
                 </div>
 
             </div>
